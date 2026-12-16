@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">CreatorOS</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_characters">Characters</string>
+    <string name="nav_prompts">Prompts</string>
+    <string name="studio_tagline">Multi-Agent 9:16 Video Studio</string>
+    <string name="hero_banner_desc">CreatorOS virtual film production stage</string>
+    <string name="orchestrate_button">Orchestrate 9:16 Video</string>
+    <string name="create_manual_button">Blank 9:16 Project</string>
+    <string name="add_character_desc">Create AI character</string>
+    <string name="add_prompt_desc">Create prompt template</string>
+    <string name="copy_prompt">Copy Prompt</string>
+    <string name="back_nav_desc">Navigate back</string>
+    <string name="theme_toggle_desc">Toggle studio dark or light theme</string>
+    <string name="openai_key_missing_title">Connect OpenAI API Key</string>
+    <string name="openai_key_missing_body">Add OPENAI_API_KEY in the AI Studio Secrets panel to connect your OpenAI account for multi-agent generation. You can still build and edit 9:16 storyboards manually.</string>
+</resources>

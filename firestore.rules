@@ -1,0 +1,224 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCharacter(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.archetype is string && data.archetype.size() >= 1 && data.archetype.size() <= 60 &&
+        data.visualDna is string && data.visualDna.size() >= 1 && data.visualDna.size() <= 600 &&
+        data.voiceTone is string && data.voiceTone.size() >= 1 && data.voiceTone.size() <= 200 &&
+        data.signaturePalette is string && data.signaturePalette.size() >= 1 && data.signaturePalette.size() <= 80 &&
+        data.avatarKey in ['aria', 'kael', 'nova', 'custom'] &&
+        (!('customPhotoUri' in data) || data.customPhotoUri == null || (data.customPhotoUri is string && data.customPhotoUri.size() <= 500)) &&
+        data.accentHex is int;
+    }
+
+    function isValidPrompt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.category in ['Hook', '9:16 Scene', 'Character Lock', 'Audio/SFX', 'CTA'] &&
+        data.templateText is string && data.templateText.size() >= 1 && data.templateText.size() <= 1500 &&
+        data.tags is string && data.tags.size() <= 200 &&
+        data.usageCount is int && data.usageCount >= 0 && data.usageCount <= 1000000 &&
+        data.favorite is bool;
+    }
+
+    function isValidProduction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.topicBrief is string && data.topicBrief.size() >= 1 && data.topicBrief.size() <= 1000 &&
+        data.platform in ['Reels', 'TikTok', 'Shorts'] &&
+        data.targetDurationSec is int && data.targetDurationSec >= 5 && data.targetDurationSec <= 180 &&
+        data.characterId is string && data.characterId.size() >= 1 && data.characterId.size() <= 128 &&
+        data.characterName is string && data.characterName.size() >= 1 && data.characterName.size() <= 60 &&
+        data.hookLine is string && data.hookLine.size() <= 400 &&
+        data.retentionStrategy is string && data.retentionStrategy.size() <= 600 &&
+        data.captionText is string && data.captionText.size() <= 1000 &&
+        data.hashtags is string && data.hashtags.size() <= 400 &&
+        data.status in ['Draft', 'Ready', 'Published'];
+    }
+
+    function isValidShot(data, userId, productionId) {
+      return data.userId is string && data.userId == userId &&
+        data.productionId is string && data.productionId == productionId &&
+        data.shotOrder is int && data.shotOrder >= 1 && data.shotOrder <= 50 &&
+        data.timecode is string && data.timecode.size() >= 1 && data.timecode.size() <= 40 &&
+        data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 120 &&
+        data.shotType is string && data.shotType.size() >= 1 && data.shotType.size() <= 80 &&
+        data.cameraMove is string && data.cameraMove.size() >= 1 && data.cameraMove.size() <= 80 &&
+        data.visualPrompt is string && data.visualPrompt.size() >= 1 && data.visualPrompt.size() <= 1500 &&
+        data.voiceoverLine is string && data.voiceoverLine.size() <= 600 &&
+        data.onScreenText is string && data.onScreenText.size() <= 160 &&
+        data.completed is bool;
+    }
+
+    match /users/{userId} {
+      match /characters/{characterId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(characterId);
+        allow create: if isOwner(userId) &&
+          isValidId(characterId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'archetype', 'visualDna', 'voiceTone',
+            'signaturePalette', 'avatarKey', 'accentHex', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'archetype', 'visualDna', 'voiceTone',
+            'signaturePalette', 'avatarKey', 'customPhotoUri', 'accentHex', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidCharacter(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(characterId) &&
+          isValidCharacter(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'archetype', 'visualDna', 'voiceTone',
+            'signaturePalette', 'avatarKey', 'customPhotoUri', 'accentHex', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(characterId);
+      }
+
+      match /prompts/{promptId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(promptId);
+        allow create: if isOwner(userId) &&
+          isValidId(promptId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'category', 'templateText', 'tags',
+            'usageCount', 'favorite', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'category', 'templateText', 'tags',
+            'usageCount', 'favorite', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidPrompt(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(promptId) &&
+          isValidPrompt(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['usageCount', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'templateText', 'tags', 'favorite', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(promptId);
+      }
+
+      match /productions/{productionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(productionId);
+        allow create: if isOwner(userId) &&
+          isValidId(productionId) &&
+          incoming().keys().hasAll([
+            'userId', 'title', 'topicBrief', 'platform', 'targetDurationSec',
+            'characterId', 'characterName', 'hookLine', 'retentionStrategy',
+            'captionText', 'hashtags', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'title', 'topicBrief', 'platform', 'targetDurationSec',
+            'characterId', 'characterName', 'hookLine', 'retentionStrategy',
+            'captionText', 'hashtags', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          isValidProduction(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(productionId) &&
+          isValidProduction(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'topicBrief', 'platform', 'targetDurationSec',
+              'characterId', 'characterName', 'hookLine', 'retentionStrategy',
+              'captionText', 'hashtags', 'status', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(productionId);
+
+        match /shots/{shotId} {
+          allow list: if isOwner(userId) && isValidId(productionId);
+          allow get: if isOwner(userId) && isValidId(productionId) && isValidId(shotId);
+          allow create: if isOwner(userId) &&
+            isValidId(productionId) &&
+            isValidId(shotId) &&
+            incoming().keys().hasAll([
+              'userId', 'productionId', 'shotOrder', 'timecode', 'durationSec',
+              'shotType', 'cameraMove', 'visualPrompt', 'voiceoverLine',
+              'onScreenText', 'completed', 'createdAt', 'updatedAt'
+            ]) &&
+            incoming().keys().hasOnly([
+              'userId', 'productionId', 'shotOrder', 'timecode', 'durationSec',
+              'shotType', 'cameraMove', 'visualPrompt', 'voiceoverLine',
+              'onScreenText', 'completed', 'createdAt', 'updatedAt'
+            ]) &&
+            incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+            incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+            isValidShot(incoming(), userId, productionId) &&
+            existsAfter(/databases/$(database)/documents/users/$(userId)/productions/$(productionId));
+
+          allow update: if isOwner(userId) &&
+            isValidId(productionId) &&
+            isValidId(shotId) &&
+            isValidShot(incoming(), userId, productionId) &&
+            incoming().userId == existing().userId &&
+            incoming().productionId == existing().productionId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'shotOrder', 'timecode', 'durationSec', 'shotType', 'cameraMove',
+                'visualPrompt', 'voiceoverLine', 'onScreenText', 'completed', 'updatedAt'
+              ])
+            );
+
+          allow delete: if isOwner(userId) && isValidId(productionId) && isValidId(shotId);
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CreatorOS",
+  "description": "Mobile-first AI content studio with multi-agent orchestration, consistent AI characters, reusable prompt library, and 9:16 vertical video production workflows.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

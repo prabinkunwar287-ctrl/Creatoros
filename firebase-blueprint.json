@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "CreatorCharacter": {
+      "title": "CreatorCharacter",
+      "description": "Consistent AI character persona with locked visual DNA and voice tone.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Character display name." },
+        "archetype": { "type": "string", "description": "Character role or archetype." },
+        "visualDna": { "type": "string", "description": "Locked physical appearance, wardrobe, and lighting prompt." },
+        "voiceTone": { "type": "string", "description": "Narration pacing and delivery tone." },
+        "signaturePalette": { "type": "string", "description": "Color and lighting palette label." },
+        "avatarKey": { "type": "string", "enum": ["aria", "kael", "nova", "custom"] },
+        "customPhotoUri": { "type": "string", "description": "Optional Photo Picker URI." },
+        "accentHex": { "type": "integer", "description": "ARGB hex accent color." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "archetype",
+        "visualDna",
+        "voiceTone",
+        "signaturePalette",
+        "avatarKey",
+        "accentHex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PromptTemplate": {
+      "title": "PromptTemplate",
+      "description": "Reusable prompt template with variable placeholders for studio workflows.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["Hook", "9:16 Scene", "Character Lock", "Audio/SFX", "CTA"] },
+        "templateText": { "type": "string" },
+        "tags": { "type": "string" },
+        "usageCount": { "type": "integer" },
+        "favorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "templateText",
+        "tags",
+        "usageCount",
+        "favorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoProduction": {
+      "title": "VideoProduction",
+      "description": "9:16 vertical video production brief, hook, strategy, and social pack.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "topicBrief": { "type": "string" },
+        "platform": { "type": "string", "enum": ["Reels", "TikTok", "Shorts"] },
+        "targetDurationSec": { "type": "integer" },
+        "characterId": { "type": "string" },
+        "characterName": { "type": "string" },
+        "hookLine": { "type": "string" },
+        "retentionStrategy": { "type": "string" },
+        "captionText": { "type": "string" },
+        "hashtags": { "type": "string" },
+        "status": { "type": "string", "enum": ["Draft", "Ready", "Published"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "topicBrief",
+        "platform",
+        "targetDurationSec",
+        "characterId",
+        "characterName",
+        "hookLine",
+        "retentionStrategy",
+        "captionText",
+        "hashtags",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoryboardShot": {
+      "title": "StoryboardShot",
+      "description": "Individual timed 9:16 storyboard shot within a production.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productionId": { "type": "string" },
+        "shotOrder": { "type": "integer" },
+        "timecode": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "shotType": { "type": "string" },
+        "cameraMove": { "type": "string" },
+        "visualPrompt": { "type": "string" },
+        "voiceoverLine": { "type": "string" },
+        "onScreenText": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "productionId",
+        "shotOrder",
+        "timecode",
+        "durationSec",
+        "shotType",
+        "cameraMove",
+        "visualPrompt",
+        "voiceoverLine",
+        "onScreenText",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/CreatorCharacter" },
+      "description": "Consistent AI character personas owned by a creator."
+    },
+    "/users/{userId}/prompts/{promptId}": {
+      "schema": { "$ref": "#/entities/PromptTemplate" },
+      "description": "Reusable prompt templates owned by a creator."
+    },
+    "/users/{userId}/productions/{productionId}": {
+      "schema": { "$ref": "#/entities/VideoProduction" },
+      "description": "9:16 vertical video productions owned by a creator."
+    },
+    "/users/{userId}/productions/{productionId}/shots/{shotId}": {
+      "schema": { "$ref": "#/entities/StoryboardShot" },
+      "description": "Timed 9:16 storyboard shots for a production."
+    }
+  }
+}
